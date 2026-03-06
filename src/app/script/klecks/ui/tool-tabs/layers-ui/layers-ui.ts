@@ -19,6 +19,7 @@ import mergeLayerImg from 'url:/src/app/img/ui/merge-layers.svg';
 import removeLayerImg from 'url:/src/app/img/ui/remove-layer.svg';
 import renameLayerImg from 'url:/src/app/img/ui/rename-layer.svg';
 import caretDownImg from 'url:/src/app/img/ui/caret-down.svg';
+import animationImg from 'url:/src/app/img/ui/animation.svg';
 import { KlHistory } from '../../../history/kl-history';
 import { makeUnfocusable } from '../../../../bb/base/ui';
 
@@ -47,6 +48,7 @@ export type TLayersUiParams = {
     klHistory: KlHistory;
     onUpdateProject: () => void; // triggers update of easel
     onClearLayer: () => void;
+    onToggleAnimationMode?: () => void;
 };
 
 export class LayersUi {
@@ -75,6 +77,8 @@ export class LayersUi {
     private readonly duplicateBtn: HTMLButtonElement;
     private readonly mergeBtn: HTMLButtonElement;
     private readonly moreDropdown: DropdownMenu<'clear-layer' | 'advanced-merge' | 'merge-all'>;
+    private readonly animationBtn: HTMLButtonElement;
+    private readonly onToggleAnimationMode: (() => void) | undefined;
     private readonly modeSelect: Select<TMixMode>;
     private readonly largeThumbDiv: HTMLElement;
     private oldHistoryState: number | undefined;
@@ -537,6 +541,7 @@ export class LayersUi {
         this.klHistory = p.klHistory;
         this.onUpdateProject = p.onUpdateProject;
         this.onClearLayer = p.onClearLayer;
+        this.onToggleAnimationMode = p.onToggleAnimationMode;
 
         this.layerElArr = [];
         this.layerHeight = 35;
@@ -595,6 +600,7 @@ export class LayersUi {
         this.mergeBtn = BB.el({ tagName: 'button' });
         this.removeBtn = BB.el({ tagName: 'button' });
         const renameBtn = BB.el({ tagName: 'button' });
+        this.animationBtn = BB.el({ tagName: 'button' });
         this.moreDropdown = new DropdownMenu({
             button: BB.el({
                 content: `<img src="${caretDownImg}" width="13"/>`,
@@ -645,6 +651,7 @@ export class LayersUi {
                 makeUnfocusable(this.mergeBtn);
                 makeUnfocusable(this.removeBtn);
                 makeUnfocusable(renameBtn);
+                makeUnfocusable(this.animationBtn);
 
                 const commonStyle = {
                     cssFloat: 'left',
@@ -660,18 +667,21 @@ export class LayersUi {
                     height: '30px',
                     lineHeight: '20px',
                 });
+                css(this.animationBtn, commonStyle);
 
                 this.addBtn.title = LANG('layers-new');
                 this.duplicateBtn.title = LANG('layers-duplicate');
                 this.removeBtn.title = LANG('layers-remove');
                 this.mergeBtn.title = LANG('layers-merge');
                 renameBtn.title = LANG('layers-rename-title');
+                this.animationBtn.title = LANG('animation-mode');
 
                 this.addBtn.innerHTML = "<img src='" + addLayerImg + "' height='20'/>";
                 this.duplicateBtn.innerHTML = "<img src='" + duplicateLayerImg + "' height='20'/>";
                 this.mergeBtn.innerHTML = "<img src='" + mergeLayerImg + "' height='20'/>";
                 this.removeBtn.innerHTML = "<img src='" + removeLayerImg + "' height='20'/>";
                 renameBtn.innerHTML = "<img src='" + renameLayerImg + "' height='20'/>";
+                this.animationBtn.innerHTML = "<img src='" + animationImg + "' height='20'/>";
                 div.append(
                     c(',flex,gap-5,mb-10', [
                         this.addBtn,
@@ -679,6 +689,7 @@ export class LayersUi {
                         this.duplicateBtn,
                         this.mergeBtn,
                         renameBtn,
+                        this.animationBtn,
                         c(',grow-1'),
                         this.moreDropdown.getElement(),
                     ]),
@@ -742,6 +753,12 @@ export class LayersUi {
                 renameBtn.onclick = () => {
                     this.applyUncommitted();
                     this.renameLayer(this.selectedSpotIndex);
+                };
+
+                this.animationBtn.onclick = () => {
+                    if (this.onToggleAnimationMode) {
+                        this.onToggleAnimationMode();
+                    }
                 };
             };
             setTimeout(async, 1);

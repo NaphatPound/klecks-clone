@@ -18,6 +18,7 @@ import { filterNoise } from './filter-noise';
 import { filterPattern } from './filter-pattern';
 import { filterDistort } from './filter-distort';
 import { filterVanishPoint } from './filter-vanish-point';
+import { filterPixelArt } from './filter-pixel-art';
 import { TFilter } from '../kl-types';
 
 type TModuleFilter = Pick<TFilter, 'getDialog' | 'apply'>;
@@ -52,6 +53,7 @@ export function importFilters(): void {
     importFilter(FILTER_LIB.pattern, filterPattern as TModuleFilter);
     importFilter(FILTER_LIB.distort, filterDistort as TModuleFilter);
     importFilter(FILTER_LIB.vanishPoint, filterVanishPoint as TModuleFilter);
+    importFilter(FILTER_LIB.pixelArt, filterPixelArt as TModuleFilter);
 
     FILTER_LIB_STATUS.isLoaded = true;
 }

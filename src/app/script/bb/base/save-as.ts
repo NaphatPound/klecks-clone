@@ -13,6 +13,14 @@ const types: Record<TMimeType, TFilePickerAcceptType> = {
         description: 'Adobe Photoshop Document',
         accept: { 'image/vnd.adobe.photoshop': ['.psd'] },
     },
+    'image/gif': {
+        description: 'GIF Image',
+        accept: { 'image/gif': ['.gif'] },
+    },
+    'application/zip': {
+        description: 'ZIP Archive',
+        accept: { 'application/zip': ['.zip'] },
+    },
     // jpg etc
 } as const;
 

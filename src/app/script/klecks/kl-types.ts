@@ -18,6 +18,7 @@ export type TFilterGetDialogParam = {
     maxHeight: number;
     currentColorRgb: TRgb;
     secondaryColorRgb: TRgb;
+    autoPixelate?: { enabled: boolean; size: number };
 };
 
 export type TFilterGetDialogResult<T = unknown> =

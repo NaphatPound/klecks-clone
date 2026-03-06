@@ -1244,3 +1244,29 @@ clip-path seems the cleanest.
     border-top-left-radius: 4px;
     border-top-right-radius: 4px;
 }
+
+// Animation timeline
+.kl-timeline {
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    z-index: 1;
+}
+
+.kl-timeline__thumb {
+    transition: border-color 0.15s ease-in-out;
+
+    &:hover:not(.kl-timeline__thumb--selected) {
+        border-color: rgba(0, 0, 0, 0.3) !important;
+    }
+}
+
+.kl-timeline__thumb--selected {
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.2);
+}
+
+.kl-timeline__thumb--dragging {
+    opacity: 0.85;
+    z-index: 10;
+    box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+}

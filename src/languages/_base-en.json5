@@ -761,6 +761,20 @@ Renaming a key across multiple language files:
     hint: 'As in: the number of lines',
     value: 'Lines',
   },
+
+  "filter-pixel-art": "Pixel Art",
+  "filter-pixel-art-description": "Pixelates selected layer.",
+  "filter-pixel-art-title": "Pixel Art",
+  "filter-pixel-art-size": "Block Size",
+  "filter-pixel-art-all-below": {
+    hint: "Apply the pixel art filter to all layers at and below the selected layer",
+    value: "All layers below",
+  },
+  "filter-pixel-art-auto": {
+    hint: "Automatically re-apply pixelation after each brush stroke",
+    value: "Auto Pixelate",
+  },
+
   "dropper-drop": {
     "hint": "as in, drag and drop a file",
     "value": "Drop to import",
@@ -1077,4 +1091,21 @@ Renaming a key across multiple language files:
   "wip": 'Work in progress',
   "browser-zoom-help": "Double-tap or pinch-out to reset browser zoom.",
   "dismiss": "Dismiss",
+
+  // Animation
+  "animation-mode": "Animation Mode",
+  "animation-play": "Play",
+  "animation-pause": "Pause",
+  "animation-fps": "FPS",
+  "animation-onion-skin": "Onion Skin",
+  "animation-loop": "Loop",
+  "animation-add-frame": "Add Frame",
+  "animation-remove-frame": "Remove Frame",
+  "animation-export": "Export Animation",
+  "animation-export-gif": "GIF",
+  "animation-export-spritesheet": "Sprite Sheet",
+  "animation-export-apng": "APNG",
+  "animation-export-scale": "Scale",
+  "animation-export-png-zip": "PNG Frames (ZIP)",
+  "animation-frame": "Frame",
 }

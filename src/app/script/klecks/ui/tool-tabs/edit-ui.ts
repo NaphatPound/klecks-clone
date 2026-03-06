@@ -29,6 +29,8 @@ export type TEditUiParams = {
     klHistory: KlHistory;
     onCopyToClipboard: () => void;
     onPaste: () => void;
+    onAutoPixelateChange?: (config: { enabled: boolean; size: number } | null) => void;
+    getAutoPixelateConfig?: () => { enabled: boolean; size: number } | null;
 };
 
 export class EditUi {
@@ -47,6 +49,8 @@ export class EditUi {
     private readonly klHistory: KlHistory;
     private readonly onCopyToClipboard: () => void;
     private readonly onPaste: () => void;
+    private readonly onAutoPixelateChange?: (config: { enabled: boolean; size: number } | null) => void;
+    private readonly getAutoPixelateConfig?: () => { enabled: boolean; size: number } | null;
 
     private readonly rootEl: HTMLDivElement;
     private isInit = false;
@@ -170,6 +174,11 @@ This has been reported to Google.
                             }
                         }
                         applyFilter(input);
+                        if (filterKey === 'pixelArt' && this.onAutoPixelateChange) {
+                            this.onAutoPixelateChange(
+                                input.autoPixelate ? { enabled: true, size: input.size } : null,
+                            );
+                        }
                     };
 
                     if (!('apply' in filters[filterKey])) {
@@ -211,7 +220,7 @@ This has been reported to Google.
                         let filterDialog: TFilterGetDialogResult<any> | undefined = undefined;
 
                         try {
-                            filterDialog = filters[filterKey].getDialog!({
+                            const dialogParams: TFilterGetDialogParam = {
                                 context: this.getCurrentLayer().context,
                                 klCanvas: this.klCanvas,
                                 maxWidth: this.maxCanvasSize,
@@ -227,7 +236,16 @@ This has been reported to Google.
                                     b: secondaryColorRGB.b,
                                 },
                                 composed: this.klHistory.getComposed(),
-                            } as TFilterGetDialogParam) as TFilterGetDialogResult;
+                            };
+                            if (filterKey === 'pixelArt' && this.getAutoPixelateConfig) {
+                                const config = this.getAutoPixelateConfig();
+                                if (config) {
+                                    dialogParams.autoPixelate = config;
+                                }
+                            }
+                            filterDialog = filters[filterKey].getDialog!(
+                                dialogParams,
+                            ) as TFilterGetDialogResult;
                         } catch (e) {
                             setTimeout(() => {
                                 throw e;
@@ -336,7 +354,7 @@ This has been reported to Google.
             'blur',
             'unsharpMask',
         ];
-        const groupC = ['grid', 'noise', 'pattern', 'vanishPoint'];
+        const groupC = ['grid', 'noise', 'pattern', 'pixelArt', 'vanishPoint'];
 
         if (!this.isEmbed) {
             const copyBtn = BB.el({
@@ -413,6 +431,8 @@ This has been reported to Google.
         this.klHistory = p.klHistory;
         this.onCopyToClipboard = p.onCopyToClipboard;
         this.onPaste = p.onPaste;
+        this.onAutoPixelateChange = p.onAutoPixelateChange;
+        this.getAutoPixelateConfig = p.getAutoPixelateConfig;
 
         this.rootEl = BB.el();
     }

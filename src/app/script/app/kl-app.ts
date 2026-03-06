@@ -81,6 +81,12 @@ import { requestPersistentStorage } from '../klecks/storage/request-persistent-s
 import { CrossTabChannel } from '../bb/base/cross-tab-channel';
 import { MobileColorUi } from '../klecks/ui/mobile/mobile-color-ui';
 import { getSelectionPath2d } from '../bb/multi-polygon/get-selection-path-2d';
+import { AnimationController } from '../klecks/animation/animation-controller';
+import { AnimationTimeline } from '../klecks/animation/animation-timeline';
+import { showAnimationExportDialog } from '../klecks/animation/animation-export-dialog';
+import { TAnimationState } from '../klecks/animation/animation-types';
+import { pixelate } from '../klecks/filters/filter-pixel-art';
+import { canvasToLayerTiles } from '../klecks/history/push-helpers/canvas-to-layer-tiles';
 
 importFilters();
 
@@ -145,6 +151,10 @@ export class KlApp {
     private readonly unloadWarningTrigger: UnloadWarningTrigger | undefined;
     private lastSavedHistoryIndex: number = 0;
     private readonly klHistory: KlHistory;
+    private readonly animationController: AnimationController;
+    private readonly animationTimeline: AnimationTimeline;
+    private animationTimelineHeight: number = 0;
+    private autoPixelateConfig: { enabled: boolean; size: number } | null = null;
 
     private updateLastSaved(): void {
         this.lastSavedHistoryIndex = this.klHistory.getTotalIndex();
@@ -160,6 +170,7 @@ export class KlApp {
             }
         }
         this.mobileUi.setOrientation(this.uiLayout);
+        const tlH = this.animationTimelineHeight;
         if (this.uiWidth < this.collapseThreshold) {
             this.mobileUi.setIsVisible(true);
             if (this.mobileUi.getToolspaceIsOpen()) {
@@ -173,7 +184,7 @@ export class KlApp {
                     });
                 }
                 this.toolspace.style.display = 'block';
-                this.easel.setSize(Math.max(0, this.uiWidth - this.toolWidth), this.uiHeight);
+                this.easel.setSize(Math.max(0, this.uiWidth - this.toolWidth), this.uiHeight - tlH);
                 this.statusOverlay.setWide(false);
             } else {
                 if (this.uiLayout === 'left') {
@@ -186,7 +197,7 @@ export class KlApp {
                     });
                 }
                 this.toolspace.style.display = 'none';
-                this.easel.setSize(Math.max(0, this.uiWidth), this.uiHeight);
+                this.easel.setSize(Math.max(0, this.uiWidth), this.uiHeight - tlH);
                 this.statusOverlay.setWide(true);
             }
         } else {
@@ -198,10 +209,25 @@ export class KlApp {
                 });
             }
             this.toolspace.style.display = 'block';
-            this.easel.setSize(Math.max(0, this.uiWidth - this.toolWidth), this.uiHeight);
+            this.easel.setSize(Math.max(0, this.uiWidth - this.toolWidth), this.uiHeight - tlH);
             this.statusOverlay.setWide(false);
         }
         this.mobileUi.update();
+
+        // Update timeline position if it exists
+        if (this.animationTimeline && this.animationTimelineHeight > 0) {
+            const tlEl = this.animationTimeline.getElement();
+            const showToolspace =
+                this.uiWidth >= this.collapseThreshold ||
+                this.mobileUi.getToolspaceIsOpen();
+            if (this.uiLayout === 'left' && showToolspace) {
+                css(tlEl, { left: '271px', right: '0' });
+            } else if (this.uiLayout === 'right' && showToolspace) {
+                css(tlEl, { left: '0', right: '271px' });
+            } else {
+                css(tlEl, { left: '0', right: '0' });
+            }
+        }
     }
 
     private updateBottomBar(): void {
@@ -427,7 +453,22 @@ export class KlApp {
             }
             if (event.type === 'up') {
                 this.toolspace.style.pointerEvents = '';
+                const changeCountBefore = this.klHistory.getChangeCount();
                 currentBrushUi.endLine();
+                if (this.autoPixelateConfig?.enabled && this.klHistory.getChangeCount() > changeCountBefore) {
+                    const layer = currentLayer;
+                    pixelate(layer.context, layer.context.canvas, this.autoPixelateConfig.size);
+                    const layers = this.klCanvas.getLayers();
+                    const layerMap = Object.fromEntries(
+                        layers.map((layerItem) => {
+                            if (layerItem.id === layer.id) {
+                                return [layerItem.id, { tiles: canvasToLayerTiles(layer.context.canvas) }];
+                            }
+                            return [layerItem.id, {}];
+                        }),
+                    );
+                    this.klHistory.push({ layerMap }, true);
+                }
                 this.easel.requestRender();
             }
             if (event.type === 'line') {
@@ -496,6 +537,19 @@ export class KlApp {
                 }
                 this.easelBrush.setLastDrawEvent();
                 this.layersUi.update(currentLayer.index);
+
+                // Re-apply animation visibility after undo/redo
+                if (this.animationController.getIsActive()) {
+                    this.animationController.refreshVisibility();
+                    this.easelProjectUpdater.setLayerTransform(
+                        this.animationController.getLayerTransform(),
+                    );
+                    this.easelProjectUpdater.update();
+                    this.animationTimeline.update(
+                        this.animationController.getState(),
+                        this.klCanvas,
+                    );
+                }
             }
 
             klAppSelect.onHistory(type);
@@ -1545,7 +1599,176 @@ export class KlApp {
             klHistory: this.klHistory,
             onUpdateProject: () => this.easelProjectUpdater.update(),
             onClearLayer: () => clearLayer(false, true),
+            onToggleAnimationMode: () => {
+                applyUncommitted();
+                if (this.animationController.getIsActive()) {
+                    this.animationController.deactivate();
+                } else {
+                    this.animationController.activate();
+                }
+            },
         });
+
+        // --- Animation system ---
+        const updateTimelinePosition = () => {
+            const tlEl = this.animationTimeline.getElement();
+            const showToolspace =
+                this.uiWidth >= this.collapseThreshold ||
+                this.mobileUi.getToolspaceIsOpen();
+            if (this.uiLayout === 'left' && showToolspace) {
+                css(tlEl, { left: '271px', right: '0' });
+            } else if (this.uiLayout === 'right' && showToolspace) {
+                css(tlEl, { left: '0', right: '271px' });
+            } else {
+                css(tlEl, { left: '0', right: '0' });
+            }
+        };
+
+        const onAnimationStateChange = (state: TAnimationState) => {
+            if (state.isActive) {
+                this.animationTimelineHeight = this.animationTimeline.getHeight();
+                this.animationTimeline.getElement().style.display = 'flex';
+                this.easelProjectUpdater.setLayerTransform(
+                    this.animationController.getLayerTransform(),
+                );
+            } else {
+                this.animationTimelineHeight = 0;
+                this.animationTimeline.getElement().style.display = 'none';
+                this.easelProjectUpdater.setLayerTransform(undefined);
+            }
+            this.animationTimeline.update(state, this.klCanvas);
+            this.easelProjectUpdater.update();
+            updateTimelinePosition();
+            this.updateCollapse();
+        };
+
+        this.animationController = new AnimationController({
+            klCanvas: this.klCanvas,
+            klHistory: this.klHistory,
+            onStateChange: onAnimationStateChange,
+        });
+
+        this.animationTimeline = new AnimationTimeline({
+            onSelectFrame: (index) => {
+                applyUncommitted();
+                this.animationController.goToFrame(index);
+                // Sync layer selection with frame
+                this.layersUi.update(index);
+                const activeLayer = this.klCanvas.getLayer(index);
+                setCurrentLayer(activeLayer);
+            },
+            onMoveFrame: (oldIndex, newIndex) => {
+                if (oldIndex === newIndex) return;
+                applyUncommitted();
+                const wasActive = this.animationController.getIsActive();
+                if (wasActive) {
+                    this.animationController.deactivate();
+                }
+                this.klCanvas.moveLayer(oldIndex, newIndex - oldIndex);
+                this.layersUi.update(newIndex);
+                const activeLayer = this.klCanvas.getLayer(newIndex);
+                setCurrentLayer(activeLayer);
+                if (wasActive) {
+                    this.animationController.activate();
+                    this.animationController.goToFrame(newIndex);
+                }
+            },
+            onPlay: () => this.animationController.play(),
+            onPause: () => this.animationController.pause(),
+            onAddFrame: () => {
+                applyUncommitted();
+                const currentIndex = this.animationController.getCurrentFrameIndex();
+                // Temporarily deactivate to add layer without visibility issues
+                const wasActive = this.animationController.getIsActive();
+                if (wasActive) {
+                    this.animationController.deactivate();
+                }
+                if (this.klCanvas.addLayer(currentIndex) === false) {
+                    if (wasActive) {
+                        this.animationController.activate();
+                    }
+                    return;
+                }
+                this.layersUi.update(currentIndex + 1);
+                const activeLayer = this.klCanvas.getLayer(currentIndex + 1);
+                setCurrentLayer(activeLayer);
+                if (wasActive) {
+                    this.animationController.activate();
+                    this.animationController.goToFrame(currentIndex + 1);
+                }
+            },
+            onDuplicateFrame: () => {
+                applyUncommitted();
+                const currentIndex = this.animationController.getCurrentFrameIndex();
+                const wasActive = this.animationController.getIsActive();
+                if (wasActive) {
+                    this.animationController.deactivate();
+                }
+                if (this.klCanvas.duplicateLayer(currentIndex) === false) {
+                    if (wasActive) {
+                        this.animationController.activate();
+                    }
+                    return;
+                }
+                this.layersUi.update(currentIndex + 1);
+                const activeLayer = this.klCanvas.getLayer(currentIndex + 1);
+                setCurrentLayer(activeLayer);
+                if (wasActive) {
+                    this.animationController.activate();
+                    this.animationController.goToFrame(currentIndex + 1);
+                }
+            },
+            onRemoveFrame: () => {
+                applyUncommitted();
+                if (this.klCanvas.getLayerCount() <= 1) {
+                    return;
+                }
+                const currentIndex = this.animationController.getCurrentFrameIndex();
+                const wasActive = this.animationController.getIsActive();
+                if (wasActive) {
+                    this.animationController.deactivate();
+                }
+                this.klCanvas.removeLayer(currentIndex);
+                const newIndex = Math.min(
+                    currentIndex,
+                    this.klCanvas.getLayerCount() - 1,
+                );
+                this.layersUi.update(newIndex);
+                const activeLayer = this.klCanvas.getLayer(newIndex);
+                setCurrentLayer(activeLayer);
+                if (wasActive) {
+                    this.animationController.activate();
+                    this.animationController.goToFrame(newIndex);
+                }
+            },
+            onFpsChange: (fps) => this.animationController.setFps(fps),
+            onToggleOnionSkin: () => {
+                const state = this.animationController.getState();
+                this.animationController.setOnionSkin({
+                    enabled: !state.onionSkin.enabled,
+                });
+                this.easelProjectUpdater.setLayerTransform(
+                    this.animationController.getLayerTransform(),
+                );
+                this.easelProjectUpdater.update();
+            },
+            onToggleLoop: () => {
+                const state = this.animationController.getState();
+                this.animationController.setLoop(!state.isLooping);
+            },
+            onExport: () => {
+                this.animationController.pause();
+                showAnimationExportDialog({
+                    target: this.rootEl,
+                    klCanvas: this.klCanvas,
+                    fps: this.animationController.getState().fps,
+                });
+            },
+        });
+        // Start hidden, append to root
+        this.animationTimeline.getElement().style.display = 'none';
+        this.rootEl.append(this.animationTimeline.getElement());
+
         this.layerPreview = new KL.LayerPreview({
             klRootEl: this.rootEl,
             onClick: () => {
@@ -1578,6 +1801,15 @@ export class KlApp {
                 copyToClipboard(false, false);
             },
             onPaste: () => importHandler.readClipboard(),
+            onAutoPixelateChange: (config) => {
+                this.autoPixelateConfig = config;
+                if (config) {
+                    this.statusOverlay.out('Auto Pixelate: ON (' + config.size + 'px)', true);
+                } else {
+                    this.statusOverlay.out('Auto Pixelate: OFF', true);
+                }
+            },
+            getAutoPixelateConfig: () => this.autoPixelateConfig,
         });
 
         const klHistoryExecutor = new KlHistoryExecutor({

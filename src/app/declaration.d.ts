@@ -22,6 +22,15 @@ declare module '*.glsl' {
 }
 declare module '*.json';
 declare module '*.scss';
+declare module 'upng-js' {
+    export function encode(
+        imgs: ArrayBuffer[],
+        w: number,
+        h: number,
+        cnum: number,
+        dels?: number[],
+    ): ArrayBuffer;
+}
 declare module '*.ttf' {
     const path: string;
     export default path;
