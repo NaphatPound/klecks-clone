@@ -19,26 +19,11 @@ export type TFilterBorderEffectInput = {
     autoBorder?: boolean;
 };
 
-/**
- * Parse rgb() color string into r, g, b components.
- */
 function parseRgbStr(color: string): { r: number; g: number; b: number } {
     const m = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
     return m ? { r: parseInt(m[1]), g: parseInt(m[2]), b: parseInt(m[3]) } : { r: 0, g: 0, b: 0 };
 }
 
-/**
- * Draw border effect onto context using morphological dilation.
- * Works on layers with transparency — border appears in the transparent area
- * surrounding content. On fully opaque layers (e.g. background), no border
- * can appear because there is no transparent space.
- *
- * Algorithm:
- * 1. Extract alpha channel
- * 2. Compute Euclidean distance transform from opaque pixels
- * 3. Border = pixels where 0 < distance <= thickness AND original alpha < 255
- * 4. Composite border behind existing content via destination-over
- */
 export function drawBorderEffect(
     ctx: CanvasRenderingContext2D,
     settings: TFilterBorderEffectInput,
@@ -54,27 +39,16 @@ export function drawBorderEffect(
     const thickness = Math.round(settings.thickness);
     const { r, g, b } = parseRgbStr(settings.color);
 
-    // Extract original alpha channel
     const originalAlpha = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) {
         originalAlpha[i] = data[i * 4 + 3];
     }
 
-    // Compute squared-distance transform using two-pass (Saito & Toriwaki style).
-    // Phase 1: horizontal — for each pixel, find min squared distance to any
-    //   pixel with alpha > 0 along the row.
-    // Phase 2: vertical — combine rows to get full 2-D Euclidean distance.
-
-    // Phase 1: horizontal closest distance² per row
     const hDistSq = new Int32Array(w * h);
-    // INF must be > thickness so any pixel at INF distance is outside the border zone.
-    // Using thickness + 2 avoids Int32 overflow that occurred with w*w+h*h+1
-    // (which when squared would overflow Int32Array, corrupting distance values).
     const INF = thickness + 2;
 
     for (let y = 0; y < h; y++) {
         const off = y * w;
-        // Forward pass: distance from left
         let d = INF;
         for (let x = 0; x < w; x++) {
             if (originalAlpha[off + x] > 0) {
@@ -84,7 +58,6 @@ export function drawBorderEffect(
             }
             hDistSq[off + x] = d * d;
         }
-        // Backward pass: distance from right
         d = INF;
         for (let x = w - 1; x >= 0; x--) {
             if (originalAlpha[off + x] > 0) {
@@ -99,10 +72,9 @@ export function drawBorderEffect(
         }
     }
 
-    // Phase 2: for each column, combine horizontal distances with vertical offset
     const distSq = new Int32Array(w * h);
-    const thickPlus = thickness + 1; // search window
-    const INFSQ = INF * INF; // squared distance sentinel (fits in Int32)
+    const thickPlus = thickness + 1;
+    const INFSQ = INF * INF;
     for (let x = 0; x < w; x++) {
         for (let y = 0; y < h; y++) {
             let best = INFSQ;
@@ -120,7 +92,6 @@ export function drawBorderEffect(
         }
     }
 
-    // Build border canvas
     const borderCanvas = BB.canvas(w, h);
     const borderCtx = BB.ctx(borderCanvas);
     const borderData = borderCtx.createImageData(w, h);
@@ -134,7 +105,6 @@ export function drawBorderEffect(
 
     for (let i = 0; i < w * h; i++) {
         const dSq = distSq[i];
-        // Border pixels: within thickness distance of content, but not fully opaque original
         if (dSq > 0 && dSq <= thickSq && originalAlpha[i] < 255) {
             let alpha = 255;
             if (settings.antiAliasing && dSq > innerThickSq) {
@@ -154,7 +124,6 @@ export function drawBorderEffect(
 
     borderCtx.putImageData(borderData, 0, 0);
 
-    // Composite border behind original content
     ctx.save();
     ctx.globalCompositeOperation = 'destination-over';
     ctx.drawImage(borderCanvas, 0, 0);

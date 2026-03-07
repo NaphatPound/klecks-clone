@@ -33,6 +33,7 @@ export type TEditUiParams = {
     getAutoPixelateConfig?: () => { enabled: boolean; size: number } | null;
     onAutoBorderChange?: (config: { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null, cleanCanvas?: HTMLCanvasElement) => void;
     getAutoBorderConfig?: () => { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null;
+    getAutoBorderCleanCanvas?: () => HTMLCanvasElement | null;
 };
 
 export class EditUi {
@@ -55,6 +56,7 @@ export class EditUi {
     private readonly getAutoPixelateConfig?: () => { enabled: boolean; size: number } | null;
     private readonly onAutoBorderChange?: (config: { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null, cleanCanvas?: HTMLCanvasElement) => void;
     private readonly getAutoBorderConfig?: () => { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null;
+    private readonly getAutoBorderCleanCanvas?: () => HTMLCanvasElement | null;
 
     private readonly rootEl: HTMLDivElement;
     private isInit = false;
@@ -180,6 +182,14 @@ This has been reported to Google.
                         // Save clean canvas before border effect is applied
                         let preFilterCanvas: HTMLCanvasElement | undefined;
                         if (filterKey === 'borderEffect' && input.autoBorder && this.onAutoBorderChange) {
+                            const existingClean = this.getAutoBorderCleanCanvas?.();
+                            if (existingClean) {
+                                // Auto-border was already active — restore clean state
+                                // before re-applying, so borders don't accumulate
+                                const layerCtx = this.getCurrentLayer().context;
+                                layerCtx.clearRect(0, 0, layerCtx.canvas.width, layerCtx.canvas.height);
+                                layerCtx.drawImage(existingClean, 0, 0);
+                            }
                             const layerCanvas = this.getCurrentLayer().context.canvas;
                             preFilterCanvas = BB.canvas(layerCanvas.width, layerCanvas.height);
                             BB.ctx(preFilterCanvas).drawImage(layerCanvas, 0, 0);
@@ -458,6 +468,7 @@ This has been reported to Google.
         this.getAutoPixelateConfig = p.getAutoPixelateConfig;
         this.onAutoBorderChange = p.onAutoBorderChange;
         this.getAutoBorderConfig = p.getAutoBorderConfig;
+        this.getAutoBorderCleanCanvas = p.getAutoBorderCleanCanvas;
 
         this.rootEl = BB.el();
     }

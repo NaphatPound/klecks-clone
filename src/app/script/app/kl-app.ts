@@ -478,7 +478,8 @@ export class KlApp {
                     );
                     this.klHistory.push({ layerMap }, true);
                 }
-                if (this.autoBorderConfig?.enabled && this.klHistory.getChangeCount() > changeCountBefore) {
+                if (this.autoBorderConfig?.enabled) {
+                    const didChange = this.klHistory.getChangeCount() > changeCountBefore;
                     const layer = currentLayer;
                     // Save clean state (drawings without border) before applying border
                     if (!this.autoBorderCleanCanvas) {
@@ -498,7 +499,8 @@ export class KlApp {
                             return [layerItem.id, {}];
                         }),
                     );
-                    this.klHistory.push({ layerMap }, true);
+                    this.klHistory.push({ layerMap }, didChange);
+                    this.statusOverlay.out('Auto Border applied', true);
                 }
                 this.easel.requestRender();
             }
@@ -1857,6 +1859,7 @@ export class KlApp {
                 }
             },
             getAutoBorderConfig: () => this.autoBorderConfig,
+            getAutoBorderCleanCanvas: () => this.autoBorderCleanCanvas,
         });
 
         const klHistoryExecutor = new KlHistoryExecutor({
