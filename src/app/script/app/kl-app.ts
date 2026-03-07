@@ -86,6 +86,7 @@ import { AnimationTimeline } from '../klecks/animation/animation-timeline';
 import { showAnimationExportDialog } from '../klecks/animation/animation-export-dialog';
 import { TAnimationState } from '../klecks/animation/animation-types';
 import { pixelate } from '../klecks/filters/filter-pixel-art';
+import { drawBorderEffect } from '../klecks/filters/filter-border-effect';
 import { canvasToLayerTiles } from '../klecks/history/push-helpers/canvas-to-layer-tiles';
 
 importFilters();
@@ -155,6 +156,8 @@ export class KlApp {
     private readonly animationTimeline: AnimationTimeline;
     private animationTimelineHeight: number = 0;
     private autoPixelateConfig: { enabled: boolean; size: number } | null = null;
+    private autoBorderConfig: { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null = null;
+    private autoBorderCleanCanvas: HTMLCanvasElement | null = null;
 
     private updateLastSaved(): void {
         this.lastSavedHistoryIndex = this.klHistory.getTotalIndex();
@@ -442,6 +445,12 @@ export class KlApp {
         drawEventChain.setChainOut(((event: TDrawEvent) => {
             if (event.type === 'down') {
                 this.toolspace.style.pointerEvents = 'none';
+                // Remove border before brush draws so strokes are on clean canvas
+                if (this.autoBorderConfig?.enabled && this.autoBorderCleanCanvas) {
+                    const layerCtx = currentLayer.context;
+                    layerCtx.clearRect(0, 0, layerCtx.canvas.width, layerCtx.canvas.height);
+                    layerCtx.drawImage(this.autoBorderCleanCanvas, 0, 0);
+                }
                 currentBrushUi.startLine(event.x, event.y, event.pressure);
                 this.easelBrush.setLastDrawEvent({ x: event.x, y: event.y });
                 this.easel.requestRender();
@@ -458,6 +467,28 @@ export class KlApp {
                 if (this.autoPixelateConfig?.enabled && this.klHistory.getChangeCount() > changeCountBefore) {
                     const layer = currentLayer;
                     pixelate(layer.context, layer.context.canvas, this.autoPixelateConfig.size);
+                    const layers = this.klCanvas.getLayers();
+                    const layerMap = Object.fromEntries(
+                        layers.map((layerItem) => {
+                            if (layerItem.id === layer.id) {
+                                return [layerItem.id, { tiles: canvasToLayerTiles(layer.context.canvas) }];
+                            }
+                            return [layerItem.id, {}];
+                        }),
+                    );
+                    this.klHistory.push({ layerMap }, true);
+                }
+                if (this.autoBorderConfig?.enabled && this.klHistory.getChangeCount() > changeCountBefore) {
+                    const layer = currentLayer;
+                    // Save clean state (drawings without border) before applying border
+                    if (!this.autoBorderCleanCanvas) {
+                        this.autoBorderCleanCanvas = BB.canvas(layer.context.canvas.width, layer.context.canvas.height);
+                    }
+                    const cleanCtx = BB.ctx(this.autoBorderCleanCanvas);
+                    cleanCtx.clearRect(0, 0, this.autoBorderCleanCanvas.width, this.autoBorderCleanCanvas.height);
+                    cleanCtx.drawImage(layer.context.canvas, 0, 0);
+                    // Apply fresh border effect
+                    drawBorderEffect(layer.context, this.autoBorderConfig);
                     const layers = this.klCanvas.getLayers();
                     const layerMap = Object.fromEntries(
                         layers.map((layerItem) => {
@@ -1810,6 +1841,22 @@ export class KlApp {
                 }
             },
             getAutoPixelateConfig: () => this.autoPixelateConfig,
+            onAutoBorderChange: (config, cleanCanvas) => {
+                this.autoBorderConfig = config;
+                if (config && cleanCanvas) {
+                    this.autoBorderCleanCanvas = cleanCanvas;
+                    this.statusOverlay.out('Auto Border: ON', true);
+                } else {
+                    if (this.autoBorderCleanCanvas) {
+                        BB.freeCanvas(this.autoBorderCleanCanvas);
+                    }
+                    this.autoBorderCleanCanvas = null;
+                    if (!config) {
+                        this.statusOverlay.out('Auto Border: OFF', true);
+                    }
+                }
+            },
+            getAutoBorderConfig: () => this.autoBorderConfig,
         });
 
         const klHistoryExecutor = new KlHistoryExecutor({

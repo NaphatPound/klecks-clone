@@ -19,6 +19,7 @@ export type TFilterGetDialogParam = {
     currentColorRgb: TRgb;
     secondaryColorRgb: TRgb;
     autoPixelate?: { enabled: boolean; size: number };
+    autoBorder?: { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean };
 };
 
 export type TFilterGetDialogResult<T = unknown> =

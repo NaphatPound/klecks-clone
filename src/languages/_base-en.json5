@@ -762,6 +762,16 @@ Renaming a key across multiple language files:
     value: 'Lines',
   },
 
+  "filter-border-effect": "Border Effect",
+  "filter-border-effect-title": "Border Effect",
+  "filter-border-effect-description": "Adds outline border around content on selected layer.",
+  "filter-border-effect-thickness": "Thickness",
+
+  "filter-border-effect-auto": {
+    hint: "Automatically re-apply border effect after each brush stroke",
+    value: "Auto Border",
+  },
+
   "filter-pixel-art": "Pixel Art",
   "filter-pixel-art-description": "Pixelates selected layer.",
   "filter-pixel-art-title": "Pixel Art",

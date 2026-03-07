@@ -31,6 +31,8 @@ export type TEditUiParams = {
     onPaste: () => void;
     onAutoPixelateChange?: (config: { enabled: boolean; size: number } | null) => void;
     getAutoPixelateConfig?: () => { enabled: boolean; size: number } | null;
+    onAutoBorderChange?: (config: { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null, cleanCanvas?: HTMLCanvasElement) => void;
+    getAutoBorderConfig?: () => { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null;
 };
 
 export class EditUi {
@@ -51,6 +53,8 @@ export class EditUi {
     private readonly onPaste: () => void;
     private readonly onAutoPixelateChange?: (config: { enabled: boolean; size: number } | null) => void;
     private readonly getAutoPixelateConfig?: () => { enabled: boolean; size: number } | null;
+    private readonly onAutoBorderChange?: (config: { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null, cleanCanvas?: HTMLCanvasElement) => void;
+    private readonly getAutoBorderConfig?: () => { enabled: boolean; thickness: number; color: string; opacity: number; antiAliasing: boolean } | null;
 
     private readonly rootEl: HTMLDivElement;
     private isInit = false;
@@ -173,10 +177,23 @@ This has been reported to Google.
                                 throw e;
                             }
                         }
+                        // Save clean canvas before border effect is applied
+                        let preFilterCanvas: HTMLCanvasElement | undefined;
+                        if (filterKey === 'borderEffect' && input.autoBorder && this.onAutoBorderChange) {
+                            const layerCanvas = this.getCurrentLayer().context.canvas;
+                            preFilterCanvas = BB.canvas(layerCanvas.width, layerCanvas.height);
+                            BB.ctx(preFilterCanvas).drawImage(layerCanvas, 0, 0);
+                        }
                         applyFilter(input);
                         if (filterKey === 'pixelArt' && this.onAutoPixelateChange) {
                             this.onAutoPixelateChange(
                                 input.autoPixelate ? { enabled: true, size: input.size } : null,
+                            );
+                        }
+                        if (filterKey === 'borderEffect' && this.onAutoBorderChange) {
+                            this.onAutoBorderChange(
+                                input.autoBorder ? { enabled: true, thickness: input.thickness, color: input.color, opacity: input.opacity, antiAliasing: input.antiAliasing } : null,
+                                preFilterCanvas,
                             );
                         }
                     };
@@ -241,6 +258,12 @@ This has been reported to Google.
                                 const config = this.getAutoPixelateConfig();
                                 if (config) {
                                     dialogParams.autoPixelate = config;
+                                }
+                            }
+                            if (filterKey === 'borderEffect' && this.getAutoBorderConfig) {
+                                const config = this.getAutoBorderConfig();
+                                if (config) {
+                                    dialogParams.autoBorder = config;
                                 }
                             }
                             filterDialog = filters[filterKey].getDialog!(
@@ -354,7 +377,7 @@ This has been reported to Google.
             'blur',
             'unsharpMask',
         ];
-        const groupC = ['grid', 'noise', 'pattern', 'pixelArt', 'vanishPoint'];
+        const groupC = ['grid', 'noise', 'pattern', 'pixelArt', 'vanishPoint', 'borderEffect'];
 
         if (!this.isEmbed) {
             const copyBtn = BB.el({
@@ -433,6 +456,8 @@ This has been reported to Google.
         this.onPaste = p.onPaste;
         this.onAutoPixelateChange = p.onAutoPixelateChange;
         this.getAutoPixelateConfig = p.getAutoPixelateConfig;
+        this.onAutoBorderChange = p.onAutoBorderChange;
+        this.getAutoBorderConfig = p.getAutoBorderConfig;
 
         this.rootEl = BB.el();
     }

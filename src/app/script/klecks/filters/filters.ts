@@ -19,6 +19,7 @@ import patternImg from 'url:/src/app/img/ui/edit-pattern.svg';
 import vanishPointImg from 'url:/src/app/img/ui/edit-vanish-point.svg';
 import distortImg from 'url:/src/app/img/ui/edit-distort.svg';
 import pixelArtImg from 'url:/src/app/img/ui/edit-pixel-art.svg';
+import borderEffectImg from 'url:/src/app/img/ui/edit-border-effect.svg';
 
 export const FILTER_LIB_STATUS = {
     isLoaded: false,
@@ -277,6 +278,18 @@ export const FILTER_LIB: {
             description: 'filter-pixel-art-description',
         },
         icon: pixelArtImg,
+        updatePos: false,
+        getDialog: null,
+        apply: null,
+        inEmbed: true,
+    },
+    borderEffect: {
+        lang: {
+            name: 'filter-border-effect-title',
+            button: 'filter-border-effect',
+            description: 'filter-border-effect-description',
+        },
+        icon: borderEffectImg,
         updatePos: false,
         getDialog: null,
         apply: null,
