@@ -387,7 +387,7 @@ This has been reported to Google.
             'blur',
             'unsharpMask',
         ];
-        const groupC = ['grid', 'noise', 'pattern', 'pixelArt', 'vanishPoint', 'borderEffect'];
+        const groupC = ['grid', 'noise', 'pattern', 'pixelArt', 'vanishPoint', 'borderEffect', 'puppetWarp'];
 
         if (!this.isEmbed) {
             const copyBtn = BB.el({

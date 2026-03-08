@@ -23,6 +23,7 @@
     "@parcel/transformer-sass": "2.16.4",
     "ag-psd": "28.3.1",
     "buffer": "6.0.3",
+    "delaunator": "^5.0.1",
     "gif.js": "^0.2.0",
     "js-beautify": "1.15.4",
     "json5": "2.2.3",

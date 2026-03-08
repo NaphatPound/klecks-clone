@@ -13,6 +13,7 @@ import { css, throwIfNull } from '../../../../bb/base/base';
 import { HAS_POINTER_EVENTS } from '../../../../bb/base/browser';
 import { c } from '../../../../bb/base/c';
 import { DropdownMenu } from '../../components/dropdown-menu';
+import { copyPuppetWarpState } from '../../../filters/filter-puppet-warp';
 import addLayerImg from 'url:/src/app/img/ui/add-layer.svg';
 import duplicateLayerImg from 'url:/src/app/img/ui/duplicate-layer.svg';
 import mergeLayerImg from 'url:/src/app/img/ui/merge-layers.svg';
@@ -710,12 +711,22 @@ export class LayersUi {
                 };
                 this.duplicateBtn.onclick = () => {
                     this.applyUncommitted();
+                    const srcLayerId = this.klCanvas.getLayers()[this.selectedSpotIndex]?.id;
                     if (this.klCanvas.duplicateLayer(this.selectedSpotIndex) === false) {
                         return;
                     }
                     this.klCanvasLayerArr = this.klCanvas.getLayers();
 
                     this.selectedSpotIndex++;
+
+                    // Copy puppet warp state to the new duplicate layer
+                    if (srcLayerId) {
+                        const newLayerId = this.klCanvas.getLayers()[this.selectedSpotIndex]?.id;
+                        if (newLayerId) {
+                            copyPuppetWarpState(srcLayerId, newLayerId);
+                        }
+                    }
+
                     //this.createLayerList();
                     this.onSelect(this.selectedSpotIndex, false);
 

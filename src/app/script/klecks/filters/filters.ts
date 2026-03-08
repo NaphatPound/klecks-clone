@@ -20,6 +20,7 @@ import vanishPointImg from 'url:/src/app/img/ui/edit-vanish-point.svg';
 import distortImg from 'url:/src/app/img/ui/edit-distort.svg';
 import pixelArtImg from 'url:/src/app/img/ui/edit-pixel-art.svg';
 import borderEffectImg from 'url:/src/app/img/ui/edit-border-effect.svg';
+import puppetWarpImg from 'url:/src/app/img/ui/edit-puppet-warp.svg';
 
 export const FILTER_LIB_STATUS = {
     isLoaded: false,
@@ -290,6 +291,18 @@ export const FILTER_LIB: {
             description: 'filter-border-effect-description',
         },
         icon: borderEffectImg,
+        updatePos: false,
+        getDialog: null,
+        apply: null,
+        inEmbed: true,
+    },
+    puppetWarp: {
+        lang: {
+            name: 'filter-puppet-warp-title',
+            button: 'filter-puppet-warp',
+            description: 'filter-puppet-warp-description',
+        },
+        icon: puppetWarpImg,
         updatePos: false,
         getDialog: null,
         apply: null,

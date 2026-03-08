@@ -20,6 +20,7 @@ import { filterDistort } from './filter-distort';
 import { filterVanishPoint } from './filter-vanish-point';
 import { filterPixelArt } from './filter-pixel-art';
 import { filterBorderEffect } from './filter-border-effect';
+import { filterPuppetWarp } from './filter-puppet-warp';
 import { TFilter } from '../kl-types';
 
 type TModuleFilter = Pick<TFilter, 'getDialog' | 'apply'>;
@@ -56,6 +57,7 @@ export function importFilters(): void {
     importFilter(FILTER_LIB.vanishPoint, filterVanishPoint as TModuleFilter);
     importFilter(FILTER_LIB.pixelArt, filterPixelArt as TModuleFilter);
     importFilter(FILTER_LIB.borderEffect, filterBorderEffect as TModuleFilter);
+    importFilter(FILTER_LIB.puppetWarp, filterPuppetWarp as TModuleFilter);
 
     FILTER_LIB_STATUS.isLoaded = true;
 }
